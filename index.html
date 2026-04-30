@@ -1,0 +1,395 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',system-ui,sans-serif;min-height:100vh;transition:background .3s,color .3s}
+h1,h2,h3,h4,h5{font-family:'Syne',system-ui,sans-serif}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#3C3830;border-radius:3px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes slideIn{from{transform:translateX(20px);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.card-hover{transition:all .2s ease;cursor:pointer}
+.card-hover:hover{transform:translateY(-2px)}
+.btn-anim{transition:all .15s ease}
+.btn-anim:hover{opacity:.85}
+.btn-anim:active{transform:scale(.97)}
+input:focus,textarea:focus{outline:none}
+#credit{position:fixed;bottom:14px;right:18px;z-index:9999;font-size:11px;letter-spacing:0.03em}
+#credit a{font-weight:600;text-decoration:none;transition:opacity .2s}
+#credit a:hover{opacity:.7;text-decoration:underline}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="credit"></div>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script>
+const {useState,useRef,useEffect}=React;
+
+const CLASSES=[
+  {id:1,subject:"Mathematics",chapter:"Differential Calculus",teacher:"Dr. Priya Sharma",date:"2025-04-28",price:49,duration:"1h 20m",videoId:"WsQQvHm4lSw",hue:38,icon:"∫"},
+  {id:2,subject:"Physics",chapter:"Electromagnetism & Waves",teacher:"Prof. Arun Kumar",date:"2025-04-27",price:59,duration:"1h 45m",videoId:"X_tYrnv_o6U",hue:210,icon:"φ"},
+  {id:3,subject:"Chemistry",chapter:"Organic Reaction Mechanisms",teacher:"Dr. Meena Joshi",date:"2025-04-26",price:45,duration:"1h 10m",videoId:"0RRVV4Diomg",hue:140,icon:"⚗"},
+  {id:4,subject:"Biology",chapter:"Genetics & Cell Division",teacher:"Dr. Suresh Nair",date:"2025-04-25",price:39,duration:"55m",videoId:"Wy3TZKy2hFo",hue:350,icon:"✦"},
+  {id:5,subject:"Computer Science",chapter:"Recursion & Dynamic Programming",teacher:"Prof. Anita Singh",date:"2025-04-24",price:69,duration:"2h 05m",videoId:"AfBqVVKg4GE",hue:265,icon:"</>"},
+  {id:6,subject:"English Literature",chapter:"Grammar & Advanced Writing",teacher:"Ms. Kavya Reddy",date:"2025-04-23",price:35,duration:"50m",videoId:"dQw4w9WgXcQ",hue:22,icon:"A"}
+];
+const ACCESS_DAYS=3;
+
+function App(){
+  const [dark,setDark]=useState(true);
+  const [page,setPage]=useState("auth");
+  const [isLogin,setIsLogin]=useState(true);
+  const [user,setUser]=useState(null);
+  const [unlocked,setUnlocked]=useState({});
+  const [cls,setCls]=useState(null);
+  const [payOpen,setPayOpen]=useState(false);
+  const [paying,setPaying]=useState(false);
+  const [paidDone,setPaidDone]=useState(false);
+  const [notesPreview,setNotesPreview]=useState(null);
+  const [notesName,setNotesName]=useState("");
+  const [uploading,setUploading]=useState(false);
+  const [form,setForm]=useState({email:"",pwd:"",name:""});
+  const [formErr,setFormErr]=useState("");
+  const [toast,setToast]=useState(null);
+  const fileRef=useRef(null);
+  const d=dark;
+
+  const c={
+    bg:d?"#0D0C0A":"#F7F4EF",surf:d?"#141210":"#FFFFFF",card:d?"#1C1A16":"#F0EDE7",
+    cardH:d?"#242018":"#E8E3DA",bdr:d?"#2C2922":"#E0DAD0",bdrM:d?"#3C3830":"#C5BFAF",
+    acc:d?"#E9A520":"#B87010",accT:d?"#0D0C0A":"#FFFFFF",accD:d?"#251D07":"#FDF4DC",
+    txt:d?"#F0EBE0":"#1A1710",sub:d?"#8A8278":"#6A6460",mut:d?"#58534C":"#A0998E",
+    err:d?"#E05555":"#C53030",ok:d?"#3DB87A":"#1E7A46",okD:d?"#081A10":"#E0F5EA",
+    ov:d?"rgba(0,0,0,.78)":"rgba(0,0,0,.5)",iBg:d?"#1C1A16":"#FFFFFF",
+  };
+
+  // update credit badge colors when theme changes
+  useEffect(()=>{
+    document.body.style.background=c.bg;
+    document.body.style.color=c.txt;
+    const el=document.getElementById("credit");
+    if(el){
+      el.style.color=c.mut;
+      const a=el.querySelector("a");
+      if(a) a.style.color=c.acc;
+    }
+  },[dark]);
+
+  // init credit badge once
+  useEffect(()=>{
+    const el=document.getElementById("credit");
+    if(el){
+      el.innerHTML=`website by <a href="https://www.linkedin.com/in/chaklin-mustaf-a-5ba019385" target="_blank" rel="noopener noreferrer">Chaklin</a>`;
+      el.style.color=c.mut;
+      el.querySelector("a").style.color=c.acc;
+      el.querySelector("a").style.fontFamily="'DM Sans',system-ui,sans-serif";
+    }
+  },[]);
+
+  const toast_=(msg,type="ok")=>{setToast({msg,type});setTimeout(()=>setToast(null),3500)};
+  const getStatus=(id)=>{const u=unlocked[id];if(!u)return"locked";if(Date.now()>u.expiresAt)return"expired";if(!u.notes)return"needs-notes";return"full"};
+  const daysLeft=(id)=>{const u=unlocked[id];if(!u)return 0;return Math.max(0,Math.ceil((u.expiresAt-Date.now())/86400000))};
+  const fmtDate=(s)=>new Date(s).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+
+  const handleAuth=(e)=>{
+    e.preventDefault();setFormErr("");
+    if(!form.email||!form.pwd){setFormErr("Please fill all fields");return}
+    if(!isLogin&&!form.name){setFormErr("Please enter your name");return}
+    const nm=isLogin?form.email.split("@")[0]:form.name;
+    setUser({email:form.email,name:nm});setPage("dashboard");toast_("Welcome, "+nm+"!");
+  };
+
+  const doPayment=()=>{
+    setPaying(true);
+    setTimeout(()=>{setPaying(false);setPaidDone(true);
+      setTimeout(()=>{const now=Date.now();
+        setUnlocked(p=>({...p,[cls.id]:{unlockedAt:now,expiresAt:now+ACCESS_DAYS*86400000,notes:null,attendanceMarked:false}}));
+        setPaidDone(false);setPayOpen(false);toast_("Class unlocked! Access valid for "+ACCESS_DAYS+" days.");
+      },1500);
+    },2000);
+  };
+
+  const pickFile=(e)=>{
+    const f=e.target.files?.[0];if(!f)return;
+    if(!f.type.startsWith("image/")){toast_("Only image files allowed","err");return}
+    if(f.size>5242880){toast_("Max file size is 5MB","err");return}
+    setNotesName(f.name);const r=new FileReader();
+    r.onload=(ev)=>setNotesPreview(ev.target.result);r.readAsDataURL(f);
+  };
+
+  const submitNotes=()=>{
+    if(!notesPreview)return;setUploading(true);
+    setTimeout(()=>{
+      setUnlocked(p=>({...p,[cls.id]:{...p[cls.id],notes:{name:notesName,dataUrl:notesPreview},attendanceMarked:true}}));
+      setUploading(false);setNotesPreview(null);setNotesName("");toast_("Notes uploaded! Attendance marked as Present ✓");
+    },1500);
+  };
+
+  const B=(v="pr",s="md")=>({display:"inline-flex",alignItems:"center",justifyContent:"center",gap:6,
+    fontFamily:"'DM Sans',system-ui,sans-serif",fontWeight:500,border:"none",cursor:"pointer",borderRadius:10,
+    transition:"all .15s",fontSize:s==="sm"?13:s==="lg"?16:14,
+    padding:s==="sm"?"6px 14px":s==="lg"?"13px 28px":"10px 20px",
+    ...(v==="pr"&&{background:c.acc,color:c.accT}),
+    ...(v==="sc"&&{background:"transparent",color:c.txt,border:"1px solid "+c.bdr}),
+    ...(v==="gh"&&{background:"transparent",color:c.sub,border:"none"})});
+  const INP={width:"100%",padding:"11px 15px",background:c.iBg,border:"1px solid "+c.bdr,borderRadius:10,
+    color:c.txt,fontSize:14,fontFamily:"'DM Sans',system-ui,sans-serif",boxSizing:"border-box",transition:"border-color .15s"};
+  const CARD={background:c.card,border:"1px solid "+c.bdr,borderRadius:14,overflow:"hidden"};
+
+  const AuthPage=()=>React.createElement("div",{style:{display:"flex",minHeight:"100vh"}},
+    React.createElement("div",{style:{flex:"0 0 400px",background:c.surf,borderRight:"1px solid "+c.bdr,
+      display:"flex",flexDirection:"column",padding:"44px",position:"relative",overflow:"hidden"}},
+      React.createElement("div",{style:{position:"absolute",inset:0,backgroundImage:"radial-gradient("+c.bdr+" 1px,transparent 0)",backgroundSize:"28px 28px",opacity:.5}}),
+      React.createElement("div",{style:{position:"relative",zIndex:1,flex:1,display:"flex",flexDirection:"column"}},
+        React.createElement("div",{style:{display:"flex",alignItems:"center",gap:10,marginBottom:52}},
+          React.createElement("div",{style:{width:34,height:34,background:c.acc,borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,fontWeight:800,color:c.accT,fontFamily:"'Syne',system-ui,sans-serif"}},"C"),
+          React.createElement("span",{style:{fontSize:19,fontWeight:700,fontFamily:"'Syne',system-ui,sans-serif"}},"Classdoor")
+        ),
+        React.createElement("div",{style:{flex:1}},
+          React.createElement("h1",{style:{fontSize:34,fontWeight:800,lineHeight:1.15,marginBottom:18}},
+            "Never miss a",React.createElement("br"),React.createElement("span",{style:{color:c.acc}},"class")," again."),
+          React.createElement("p",{style:{color:c.sub,fontSize:14,lineHeight:1.75,marginBottom:36}},
+            "Access recorded lectures, take handwritten notes, and mark your attendance — all in one platform."),
+          [["📹","HD recorded lectures on demand"],["📝","Submit notes to confirm attendance"],["✓","Attendance auto-marked after completion"]].map(([ic,tx])=>
+            React.createElement("div",{key:tx,style:{display:"flex",alignItems:"flex-start",gap:12,marginBottom:14}},
+              React.createElement("span",{style:{fontSize:15,lineHeight:1.6,minWidth:18}},[ic]),
+              React.createElement("span",{style:{fontSize:13,color:c.sub,lineHeight:1.6}},[tx])))
+        ),
+        React.createElement("p",{style:{color:c.mut,fontSize:12}},"© 2025 Classdoor · MVP Demo")
+      )
+    ),
+    React.createElement("div",{style:{flex:1,display:"flex",alignItems:"center",justifyContent:"center",padding:48}},
+      React.createElement("div",{style:{width:"100%",maxWidth:360}},
+        React.createElement("div",{style:{display:"flex",justifyContent:"flex-end",marginBottom:28}},
+          React.createElement("button",{style:B("gh"),onClick:()=>setDark(!d),className:"btn-anim"},d?"☀ Light":"☾ Dark")),
+        React.createElement("h2",{style:{fontSize:26,fontWeight:700,marginBottom:5}},isLogin?"Welcome back":"Create account"),
+        React.createElement("p",{style:{color:c.sub,fontSize:13,marginBottom:28}},isLogin?"Sign in to access your classes":"Join Classdoor today"),
+        React.createElement("form",{onSubmit:handleAuth},
+          !isLogin&&React.createElement("div",{style:{marginBottom:14}},
+            React.createElement("label",{style:{display:"block",fontSize:12,color:c.sub,marginBottom:5}},"Full Name"),
+            React.createElement("input",{style:INP,type:"text",placeholder:"Aryan Singh",value:form.name,
+              onChange:e=>setForm(p=>({...p,name:e.target.value})),
+              onFocus:e=>e.target.style.borderColor=c.acc,onBlur:e=>e.target.style.borderColor=c.bdr})),
+          React.createElement("div",{style:{marginBottom:14}},
+            React.createElement("label",{style:{display:"block",fontSize:12,color:c.sub,marginBottom:5}},"Email"),
+            React.createElement("input",{style:INP,type:"email",placeholder:"you@student.edu",value:form.email,
+              onChange:e=>setForm(p=>({...p,email:e.target.value})),
+              onFocus:e=>e.target.style.borderColor=c.acc,onBlur:e=>e.target.style.borderColor=c.bdr})),
+          React.createElement("div",{style:{marginBottom:20}},
+            React.createElement("label",{style:{display:"block",fontSize:12,color:c.sub,marginBottom:5}},"Password"),
+            React.createElement("input",{style:INP,type:"password",placeholder:"••••••••",value:form.pwd,
+              onChange:e=>setForm(p=>({...p,pwd:e.target.value})),
+              onFocus:e=>e.target.style.borderColor=c.acc,onBlur:e=>e.target.style.borderColor=c.bdr})),
+          formErr&&React.createElement("p",{style:{color:c.err,fontSize:12,marginBottom:12}},formErr),
+          React.createElement("button",{type:"submit",style:{...B("pr","lg"),width:"100%",fontSize:15},className:"btn-anim"},
+            isLogin?"Sign In →":"Create Account →")
+        ),
+        React.createElement("p",{style:{textAlign:"center",marginTop:20,fontSize:13,color:c.sub}},
+          isLogin?"No account? ":"Have an account? ",
+          React.createElement("button",{onClick:()=>{setIsLogin(!isLogin);setFormErr("")},
+            style:{background:"none",border:"none",color:c.acc,cursor:"pointer",fontWeight:600,fontSize:13,fontFamily:"'DM Sans',system-ui,sans-serif"}},
+            isLogin?"Sign up":"Sign in")),
+        React.createElement("div",{style:{marginTop:28,padding:"14px 16px",background:c.card,borderRadius:10,border:"1px solid "+c.bdr}},
+          React.createElement("p",{style:{fontSize:11,color:c.mut,marginBottom:8,letterSpacing:"0.06em",textTransform:"uppercase"}},"Quick demo"),
+          React.createElement("button",{style:{...B("sc"),width:"100%",fontSize:13},className:"btn-anim",
+            onClick:()=>{setUser({email:"demo@student.edu",name:"Demo Student"});setPage("dashboard");toast_("Welcome, Demo Student!");}},
+            "Continue as Demo Student"))
+      )
+    )
+  );
+
+  const Dashboard=()=>{
+    const totalU=Object.keys(unlocked).length;
+    const totalP=Object.values(unlocked).filter(u=>u.attendanceMarked).length;
+    return React.createElement("div",{style:{animation:"fadeIn .4s ease",minHeight:"100vh"}},
+      React.createElement("nav",{style:{background:c.surf,borderBottom:"1px solid "+c.bdr,padding:"0 32px",height:62,
+        display:"flex",alignItems:"center",justifyContent:"space-between",position:"sticky",top:0,zIndex:100}},
+        React.createElement("div",{style:{display:"flex",alignItems:"center",gap:10}},
+          React.createElement("div",{style:{width:30,height:30,background:c.acc,borderRadius:7,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15,fontWeight:800,color:c.accT,fontFamily:"'Syne',system-ui,sans-serif"}},"C"),
+          React.createElement("span",{style:{fontSize:17,fontWeight:700,fontFamily:"'Syne',system-ui,sans-serif"}},"Classdoor")),
+        React.createElement("div",{style:{display:"flex",alignItems:"center",gap:12}},
+          React.createElement("button",{style:B("gh"),onClick:()=>setDark(!d),className:"btn-anim"},d?"☀":"☾"),
+          React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8}},
+            React.createElement("div",{style:{width:30,height:30,background:c.acc,borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",fontSize:13,fontWeight:700,color:c.accT}},user?.name?.[0]?.toUpperCase()),
+            React.createElement("span",{style:{fontSize:13,fontWeight:500}},user?.name)),
+          React.createElement("button",{style:{...B("gh"),fontSize:12},onClick:()=>{setUser(null);setPage("auth")},className:"btn-anim"},"Sign out"))
+      ),
+      React.createElement("div",{style:{maxWidth:1080,margin:"0 auto",padding:"36px 32px"}},
+        React.createElement("div",{style:{marginBottom:28}},
+          React.createElement("h2",{style:{fontSize:26,fontWeight:800,marginBottom:5}},"Available Classes"),
+          React.createElement("p",{style:{color:c.sub,fontSize:14}},"Browse and unlock classes you missed · Access expires after "+ACCESS_DAYS+" days")),
+        React.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:14,marginBottom:32}},
+          [["Total Classes",CLASSES.length,c.txt],["Unlocked",totalU,c.acc],["Present",totalP,c.ok]].map(([l,v,col])=>
+            React.createElement("div",{key:l,style:{...CARD,padding:"15px 20px",display:"flex",justifyContent:"space-between",alignItems:"center"}},
+              React.createElement("span",{style:{fontSize:13,color:c.sub}},[l]),
+              React.createElement("span",{style:{fontSize:24,fontWeight:800,color:col,fontFamily:"'Syne',system-ui,sans-serif"}},[v])))),
+        React.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(310px,1fr))",gap:14}},
+          CLASSES.map(cl=>{
+            const st=getStatus(cl.id);
+            const hS=`hsl(${cl.hue},50%,${d?17:88}%)`,hT=`hsl(${cl.hue},45%,${d?62:32}%)`;
+            return React.createElement("div",{key:cl.id,className:"card-hover",style:{...CARD,padding:0},
+              onClick:()=>{setCls(cl);setNotesPreview(null);setNotesName("");setPage("detail")}},
+              React.createElement("div",{style:{height:74,background:hS,display:"flex",alignItems:"center",paddingLeft:22,position:"relative"}},
+                React.createElement("span",{style:{fontSize:26,fontWeight:800,color:hT,fontFamily:"'Syne',system-ui,sans-serif",letterSpacing:"-0.02em"}},[cl.icon]),
+                React.createElement("div",{style:{position:"absolute",top:10,right:10}},
+                  st==="locked"&&React.createElement("span",{style:{background:c.card,color:c.mut,fontSize:11,padding:"2px 8px",borderRadius:6,border:"1px solid "+c.bdr}},"🔒 Locked"),
+                  st==="needs-notes"&&React.createElement("span",{style:{background:d?"#251D07":"#FFF3DC",color:d?"#E8A520":"#8A5010",fontSize:11,padding:"2px 8px",borderRadius:6}},"📝 Upload Notes"),
+                  st==="full"&&React.createElement("span",{style:{background:c.okD,color:c.ok,fontSize:11,padding:"2px 8px",borderRadius:6}},"✓ Present"),
+                  st==="expired"&&React.createElement("span",{style:{background:c.card,color:c.err,fontSize:11,padding:"2px 8px",borderRadius:6}},"Expired"))),
+              React.createElement("div",{style:{padding:"18px 22px"}},
+                React.createElement("span",{style:{fontSize:11,fontWeight:700,letterSpacing:"0.09em",textTransform:"uppercase",color:hT}},[cl.subject]),
+                React.createElement("h3",{style:{fontSize:15,fontWeight:700,margin:"5px 0 8px",lineHeight:1.3}},[cl.chapter]),
+                React.createElement("p",{style:{fontSize:12,color:c.sub,marginBottom:14}},cl.teacher," · ",fmtDate(cl.date)," · ",cl.duration),
+                React.createElement("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center"}},
+                  React.createElement("span",{style:{fontSize:17,fontWeight:800,fontFamily:"'Syne',system-ui,sans-serif",color:st==="locked"?c.acc:st==="full"?c.ok:c.sub}},
+                    st==="locked"?"₹"+cl.price:st==="full"?"✓ Present":daysLeft(cl.id)+"d left"),
+                  React.createElement("button",{style:{...B("pr","sm")},className:"btn-anim",
+                    onClick:(e)=>{e.stopPropagation();setCls(cl);setNotesPreview(null);setNotesName("");if(st==="locked"){setPayOpen(true)}else setPage("detail")}},
+                    st==="locked"?"Pay & Unlock":"View →")),
+                (st==="needs-notes"||st==="full")&&React.createElement("div",{style:{marginTop:12,height:3,background:c.bdr,borderRadius:2,overflow:"hidden"}},
+                  React.createElement("div",{style:{width:st==="full"?"100%":"50%",height:"100%",background:st==="full"?c.ok:c.acc,borderRadius:2,transition:"width 1s ease"}}))
+              ));
+          }))
+      ));
+  };
+
+  const DetailPage=()=>{
+    if(!cls)return null;
+    const st=getStatus(cls.id),u=unlocked[cls.id],hasAccess=st==="full"||st==="needs-notes";
+    const hS=`hsl(${cls.hue},50%,${d?17:88}%)`,hT=`hsl(${cls.hue},45%,${d?62:32}%)`;
+    return React.createElement("div",{style:{animation:"fadeIn .35s ease",minHeight:"100vh"}},
+      React.createElement("nav",{style:{background:c.surf,borderBottom:"1px solid "+c.bdr,padding:"0 32px",height:62,
+        display:"flex",alignItems:"center",gap:12,position:"sticky",top:0,zIndex:100}},
+        React.createElement("button",{style:B("gh"),onClick:()=>setPage("dashboard"),className:"btn-anim"},"← Back"),
+        React.createElement("span",{style:{color:c.bdrM,fontSize:18}},"│"),
+        React.createElement("span",{style:{fontSize:12,color:c.sub}},[cls.subject]),
+        React.createElement("span",{style:{color:c.mut,fontSize:12}},"›"),
+        React.createElement("span",{style:{fontSize:12,fontWeight:500,color:c.txt,maxWidth:280,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}},[cls.chapter]),
+        React.createElement("div",{style:{flex:1}}),
+        React.createElement("button",{style:B("gh"),onClick:()=>setDark(!d),className:"btn-anim"},d?"☀":"☾")),
+      React.createElement("div",{style:{maxWidth:860,margin:"0 auto",padding:"36px 32px"}},
+        React.createElement("div",{style:{marginBottom:28}},
+          React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8,marginBottom:10}},
+            React.createElement("span",{style:{fontSize:11,fontWeight:700,letterSpacing:"0.1em",textTransform:"uppercase",color:hT,background:hS,padding:"3px 10px",borderRadius:6}},[cls.subject]),
+            st==="full"&&React.createElement("span",{style:{fontSize:12,color:c.ok,background:c.okD,padding:"3px 10px",borderRadius:6,fontWeight:500}},"✓ Attendance Marked")),
+          React.createElement("h1",{style:{fontSize:26,fontWeight:800,marginBottom:8,lineHeight:1.2}},[cls.chapter]),
+          React.createElement("p",{style:{color:c.sub,fontSize:13}},cls.teacher," · ",fmtDate(cls.date)," · ",cls.duration,
+            u&&st!=="expired"&&React.createElement("span",{style:{color:c.acc}}," · "+daysLeft(cls.id)+" days access remaining"))),
+        React.createElement("div",{style:{marginBottom:28}},
+          React.createElement("h3",{style:{fontSize:15,fontWeight:700,marginBottom:14}},"Class Recording"),
+          React.createElement("div",{style:{borderRadius:14,overflow:"hidden",border:"1px solid "+c.bdr}},
+            hasAccess
+            ?React.createElement("div",{style:{position:"relative",paddingBottom:"56.25%",height:0}},
+                React.createElement("iframe",{src:"https://www.youtube.com/embed/"+cls.videoId+"?rel=0&modestbranding=1",
+                  title:cls.chapter,allowFullScreen:true,style:{position:"absolute",top:0,left:0,width:"100%",height:"100%",border:"none"}}),
+                st==="needs-notes"&&React.createElement("div",{style:{position:"absolute",bottom:0,left:0,right:0,
+                  background:"linear-gradient(transparent,rgba(0,0,0,.85))",padding:"40px 20px 16px",pointerEvents:"none"}},
+                  React.createElement("p",{style:{color:"#fff",fontSize:13,textAlign:"center"}},"📝 Upload handwritten notes below to mark your attendance")))
+            :React.createElement("div",{style:{height:300,background:hS,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center"}},
+                React.createElement("div",{style:{fontSize:44,marginBottom:14}},"🔒"),
+                React.createElement("h3",{style:{fontSize:18,fontWeight:700,marginBottom:8}},"Class Locked"),
+                React.createElement("p",{style:{color:c.sub,fontSize:13,marginBottom:22,textAlign:"center",maxWidth:280}},"Purchase access to watch this recorded lecture."),
+                React.createElement("button",{style:{...B("pr","lg")},className:"btn-anim",onClick:()=>setPayOpen(true)},"Pay ₹"+cls.price+" to Unlock"))
+          )),
+        hasAccess&&React.createElement("div",{style:{...CARD,padding:26,marginBottom:20}},
+          React.createElement("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:18}},
+            React.createElement("div",null,
+              React.createElement("h3",{style:{fontSize:16,fontWeight:700,marginBottom:3}},
+                "Handwritten Notes",st==="full"&&React.createElement("span",{style:{fontSize:13,color:c.ok,marginLeft:8,fontWeight:500}},"✓ Submitted")),
+              React.createElement("p",{style:{fontSize:13,color:c.sub}},st==="full"?"Notes accepted. Attendance marked as Present.":"Upload your notes to mark attendance.")),
+            st==="needs-notes"&&React.createElement("span",{style:{fontSize:11,fontWeight:700,color:c.acc,background:c.accD,padding:"4px 10px",borderRadius:6,letterSpacing:"0.06em",textTransform:"uppercase"}},"Required")),
+          st==="full"&&u?.notes
+          ?React.createElement("div",null,
+              React.createElement("div",{style:{borderRadius:10,overflow:"hidden",border:"1px solid "+c.bdr,maxWidth:380}},
+                React.createElement("img",{src:u.notes.dataUrl,alt:"Uploaded notes",style:{width:"100%",display:"block"}})),
+              React.createElement("p",{style:{fontSize:11,color:c.mut,marginTop:7}},u.notes.name))
+          :React.createElement("div",null,
+              React.createElement("div",{onClick:()=>fileRef.current?.click(),style:{border:"2px dashed "+(notesPreview?c.ok:c.bdrM),borderRadius:12,padding:"28px 20px",
+                textAlign:"center",cursor:"pointer",marginBottom:14,background:notesPreview?c.okD:"transparent",transition:"all .2s"}},
+                notesPreview
+                ?React.createElement("div",null,
+                    React.createElement("img",{src:notesPreview,alt:"Preview",style:{maxHeight:180,maxWidth:"100%",borderRadius:8,marginBottom:10,display:"block",margin:"0 auto 10px"}}),
+                    React.createElement("p",{style:{fontSize:13,fontWeight:600,color:c.ok}},"✓ "+notesName),
+                    React.createElement("p",{style:{fontSize:11,color:c.sub,marginTop:3}},"Click to change"))
+                :React.createElement("div",null,
+                    React.createElement("div",{style:{fontSize:32,marginBottom:10}},"📷"),
+                    React.createElement("p",{style:{fontSize:14,fontWeight:500,marginBottom:4}},"Upload handwritten notes"),
+                    React.createElement("p",{style:{fontSize:12,color:c.sub}},"JPG or PNG · Max 5MB"))),
+              React.createElement("input",{ref:fileRef,type:"file",accept:"image/jpeg,image/png",style:{display:"none"},onChange:pickFile}),
+              notesPreview&&React.createElement("button",{style:{...B("pr"),width:"100%",justifyContent:"center",padding:"13px",opacity:uploading?.7:1,fontSize:15},
+                className:"btn-anim",disabled:uploading,onClick:submitNotes},uploading?"Uploading...":"Submit Notes & Mark Attendance"),
+              React.createElement("p",{style:{fontSize:11,color:c.mut,marginTop:10,textAlign:"center"}},"Your attendance is marked Present only after notes submission."))),
+        hasAccess&&React.createElement("div",{style:{...CARD,padding:"18px 22px"}},
+          React.createElement("h3",{style:{fontSize:14,fontWeight:700,marginBottom:14}},"Attendance Summary"),
+          React.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10}},
+            [["Payment","Paid",true],["Notes",st==="full"?"Uploaded":"Pending",st==="full"],["Attendance",st==="full"?"Present":"Pending",st==="full"]].map(([l,v,ok])=>
+              React.createElement("div",{key:l,style:{textAlign:"center",padding:"12px 8px",borderRadius:8,
+                background:ok?c.okD:c.card,border:"1px solid "+(ok?c.ok+"50":c.bdr)}},
+                React.createElement("div",{style:{fontSize:20,marginBottom:4}},[ok?"✓":"○"]),
+                React.createElement("div",{style:{fontSize:11,color:c.sub,marginBottom:2}},[l]),
+                React.createElement("div",{style:{fontSize:12,fontWeight:700,color:ok?c.ok:c.mut}},[v])))))
+      ));
+  };
+
+  const PayModal=()=>{
+    if(!payOpen||!cls)return null;
+    return React.createElement("div",{style:{position:"fixed",inset:0,background:c.ov,zIndex:1000,
+      display:"flex",alignItems:"center",justifyContent:"center",padding:20},
+      onClick:(e)=>{if(!paying&&!paidDone&&e.target===e.currentTarget)setPayOpen(false)}},
+      React.createElement("div",{style:{background:c.surf,borderRadius:18,padding:30,maxWidth:400,width:"100%",
+        border:"1px solid "+c.bdr,animation:"fadeIn .25s ease"}},
+        !paidDone&&React.createElement("div",null,
+          React.createElement("h3",{style:{fontSize:20,fontWeight:700,marginBottom:5}},"Unlock Class"),
+          React.createElement("p",{style:{color:c.sub,fontSize:13,marginBottom:22}},cls.subject+" · "+cls.chapter),
+          React.createElement("div",{style:{background:c.card,borderRadius:12,padding:16,marginBottom:20}},
+            [["Class fee","₹"+cls.price],["Access duration",ACCESS_DAYS+" days"]].map(([l,v])=>
+              React.createElement("div",{key:l,style:{display:"flex",justifyContent:"space-between",marginBottom:8}},
+                React.createElement("span",{style:{fontSize:13,color:c.sub}},[l]),
+                React.createElement("span",{style:{fontWeight:500}},[v]))),
+            React.createElement("div",{style:{borderTop:"1px solid "+c.bdr,paddingTop:8,display:"flex",justifyContent:"space-between"}},
+              React.createElement("span",{style:{fontWeight:700,fontSize:15}},"Total"),
+              React.createElement("span",{style:{fontWeight:800,fontSize:15,color:c.acc,fontFamily:"'Syne',system-ui,sans-serif"}},"₹"+cls.price))),
+          !paying
+          ?React.createElement("div",null,
+              React.createElement("div",{style:{background:c.accD,border:"1px solid "+c.acc+"30",borderRadius:10,padding:"10px 14px",marginBottom:18,fontSize:12,color:c.sub}},
+                React.createElement("span",{style:{color:c.acc,fontWeight:600}},"Demo Mode: "),"Simulated payment — no real charges."),
+              React.createElement("div",{style:{display:"flex",gap:10}},
+                React.createElement("button",{style:{...B("sc"),flex:1},className:"btn-anim",onClick:()=>setPayOpen(false)},"Cancel"),
+                React.createElement("button",{style:{...B("pr"),flex:1},className:"btn-anim",onClick:doPayment},"Pay ₹"+cls.price)))
+          :React.createElement("div",{style:{textAlign:"center",padding:"16px 0"}},
+              React.createElement("div",{style:{width:38,height:38,border:"3px solid "+c.bdr,borderTopColor:c.acc,
+                borderRadius:"50%",margin:"0 auto 14px",animation:"spin .8s linear infinite"}}),
+              React.createElement("p",{style:{color:c.sub,fontSize:14}},"Processing payment..."))),
+        paidDone&&React.createElement("div",{style:{textAlign:"center",padding:"24px 0"}},
+          React.createElement("div",{style:{width:52,height:52,background:c.ok,borderRadius:"50%",display:"flex",
+            alignItems:"center",justifyContent:"center",margin:"0 auto 14px",fontSize:22,color:"#fff"}},"✓"),
+          React.createElement("h3",{style:{fontSize:18,fontWeight:700,marginBottom:5}},"Payment Successful!"),
+          React.createElement("p",{style:{color:c.sub,fontSize:13}},"Unlocking your class..."))
+      ));
+  };
+
+  const Toast=()=>toast?React.createElement("div",{style:{position:"fixed",top:20,right:20,zIndex:9999,
+    background:toast.type==="err"?c.err:c.ok,color:"#fff",padding:"11px 18px",borderRadius:10,
+    fontSize:13,fontWeight:500,maxWidth:320,boxShadow:"0 4px 20px rgba(0,0,0,.25)",animation:"slideIn .3s ease"}},toast.msg):null;
+
+  return React.createElement("div",null,
+    React.createElement("style",null,"@keyframes slideIn{from{transform:translateX(20px);opacity:0}to{transform:translateX(0);opacity:1}}@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}"),
+    React.createElement(Toast),React.createElement(PayModal),
+    page==="auth"&&React.createElement(AuthPage),
+    page==="dashboard"&&React.createElement(Dashboard),
+    page==="detail"&&React.createElement(DetailPage)
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
+</script>
+</body>
+</html>
